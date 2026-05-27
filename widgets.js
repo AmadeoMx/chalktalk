@@ -744,26 +744,51 @@ FOR WHEN WE HAVE DRAW_PATH SHORTCUT:
       isCodeWidget = ! isCodeWidget;
 
       codeElement = document.getElementById('code');
-      codeElement.innerHTML = "";
+      
+      // Optimized: Use DocumentFragment and createElement instead of innerHTML
+      while (codeElement.firstChild) {
+         codeElement.removeChild(codeElement.firstChild);
+      }
 
       codeSelector = null;
       if (isCodeWidget) {
-         var options = "";
-	 if (! isCodeScript())
-            for (var i = 0 ; i < code().length ; i++)
-               options += "<option value='" + code()[i][1] + "'>"
-                        + code()[i][0]
-                        + "</option>";
+         // Create select element
+         var selectElement = document.createElement('select');
+         selectElement.id = 'code_selector';
+         selectElement.onchange = function() { setCodeAreaText(); };
+         
+         if (! isCodeScript()) {
+            // Optimized: Use DocumentFragment for multiple options
+            var fragment = document.createDocumentFragment();
+            for (var i = 0 ; i < code().length ; i++) {
+               var optionElement = document.createElement('option');
+               optionElement.value = code()[i][1];
+               optionElement.textContent = code()[i][0];
+               fragment.appendChild(optionElement);
+            }
+            selectElement.appendChild(fragment);
+         }
 
-         codeElement.innerHTML =
-            "<select id=code_selector onchange='setCodeAreaText()'>"
-          + options
-          + "</select>"
-          + "<br>"
-          + "<textArea rows=8 cols=24 id=code_text resize='none'"
-          + " style=';outline-width:0;border-style:none;resize:none'"
-          + " onkeyup='updateF()'>"
-          + "</textArea>";
+         // Create line break
+         var brElement = document.createElement('br');
+         
+         // Create textarea element
+         var textAreaElement = document.createElement('textarea');
+         textAreaElement.rows = 8;
+         textAreaElement.cols = 24;
+         textAreaElement.id = 'code_text';
+         textAreaElement.resize = 'none';
+         textAreaElement.style.outlineWidth = '0';
+         textAreaElement.style.borderStyle = 'none';
+         textAreaElement.style.resize = 'none';
+         textAreaElement.onkeyup = function() { updateF(); };
+
+         // Append all elements using DocumentFragment
+         var containerFragment = document.createDocumentFragment();
+         containerFragment.appendChild(selectElement);
+         containerFragment.appendChild(brElement);
+         containerFragment.appendChild(textAreaElement);
+         codeElement.appendChild(containerFragment);
 
          codeSelector = document.getElementById("code_selector");
          codeSelector.style.backgroundColor = codeSelectorBgColor();

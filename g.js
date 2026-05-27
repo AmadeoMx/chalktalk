@@ -712,70 +712,106 @@ console.log(harry.fred);
       preLoadObjs();
 
       // PREVENT DOUBLE CLICK FROM SELECTING THE CANVAS:
+      // Optimized: Use createElement instead of innerHTML for better performance
 
-      var noSelectHTML = ""
-      + " <style type='text/css'>"
-      + " canvas {"
-      + " -webkit-touch-callout: none;"
-      + " -webkit-user-select: none;"
-      + " -khtml-user-select: none;"
-      + " -moz-user-select: none;"
-      + " -ms-user-select: none;"
-      + " user-select: none;"
-      + " outline: none;"
-      + " -webkit-tap-highlight-color: rgba(255, 255, 255, 0);"
-      + " }"
-      + " </style>"
-      ;
+      var styleElement = document.createElement('style');
+      styleElement.type = 'text/css';
+      styleElement.textContent = 
+         "canvas {" +
+         "-webkit-touch-callout: none;" +
+         "-webkit-user-select: none;" +
+         "-khtml-user-select: none;" +
+         "-moz-user-select: none;" +
+         "-ms-user-select: none;" +
+         "user-select: none;" +
+         "outline: none;" +
+         "-webkit-tap-highlight-color: rgba(255, 255, 255, 0);" +
+         "}";
       var headElement = document.getElementsByTagName('head')[0];
-      headElement.innerHTML = noSelectHTML + headElement.innerHTML;
+      headElement.insertBefore(styleElement, headElement.firstChild);
 
       // ADD VIEWER ELEMENTS TO DOCUMENT
+      // Optimized: Create elements directly instead of using innerHTML
 
-      var viewerHTML = ""
-      + " <canvas id='video_canvas' tabindex=1"
-      + "    style='z-index:1;position:absolute;left:0;top:0;'>"
-      + " </canvas>"
-      + " <div id='slide' tabindex=1"
-      + "    style='z-index:1;position:absolute;left:0;top:0;'>"
-      + " </div>"
-      + " <canvas id='sketch_canvas' tabindex=1"
-      + "    style='z-index:1;position:absolute;left:0;top:0;'>"
-      + " </canvas>"
-      +
-      (isShowingRenderer
-       ?
-           " <div id='scene_div' tabindex=1"
-         + "    style='z-index:1;position:absolute;left:0;top:0;'>"
-         + " </div>"
-       :
-           " <!!div id='scene_div' tabindex=1"
-         + "    style='z-index:1;position:absolute;left:0;top:0;'>"
-         + " <!!/div>"
-      )
-      + " <canvas id='events_canvas' tabindex=1"
-      + "    style='z-index:1;position:absolute;left:0;top:0;'>"
-      + " </canvas>"
-      + " <hr id='background' size=1024 color='" + backgroundColor + "'>"
-      + " <div id='code'"
-      + "    style='z-index:1;position:absolute;left:0;top:0;'>"
-      + " </div>"
-      // + " <div id='dat-gui' style='z-index:10;position:absolute;'></div>"
-      ;
+      var commonStyle = 'z-index:1;position:absolute;left:0;top:0;';
+
+      // Create video_canvas
+      var video_canvas_elem = document.createElement('canvas');
+      video_canvas_elem.id = 'video_canvas';
+      video_canvas_elem.tabIndex = 1;
+      video_canvas_elem.style.cssText = commonStyle;
+      
+      // Create slide
+      var slide_elem = document.createElement('div');
+      slide_elem.id = 'slide';
+      slide_elem.tabIndex = 1;
+      slide_elem.style.cssText = commonStyle;
+      
+      // Create sketch_canvas
+      var sketch_canvas_elem = document.createElement('canvas');
+      sketch_canvas_elem.id = 'sketch_canvas';
+      sketch_canvas_elem.tabIndex = 1;
+      sketch_canvas_elem.style.cssText = commonStyle;
+      
+      // Create scene_div conditionally
+      var scene_div_elem = null;
+      if (isShowingRenderer) {
+         scene_div_elem = document.createElement('div');
+         scene_div_elem.id = 'scene_div';
+         scene_div_elem.tabIndex = 1;
+         scene_div_elem.style.cssText = commonStyle;
+      }
+      
+      // Create events_canvas
+      var events_canvas_elem = document.createElement('canvas');
+      events_canvas_elem.id = 'events_canvas';
+      events_canvas_elem.tabIndex = 1;
+      events_canvas_elem.style.cssText = commonStyle;
+      
+      // Create background hr
+      var background_elem = document.createElement('hr');
+      background_elem.id = 'background';
+      background_elem.setAttribute('size', '1024');
+      background_elem.setAttribute('color', backgroundColor);
+      
+      // Create code div
+      var code_elem = document.createElement('div');
+      code_elem.id = 'code';
+      code_elem.style.cssText = commonStyle;
+
+      // Append all elements to body in order (back to front for z-index layering)
       var bodyElement = document.getElementsByTagName('body')[0];
-      bodyElement.innerHTML = viewerHTML + bodyElement.innerHTML;
+      bodyElement.appendChild(background_elem);
+      bodyElement.appendChild(code_elem);
+      bodyElement.appendChild(events_canvas_elem);
+      if (scene_div_elem) {
+         bodyElement.appendChild(scene_div_elem);
+      }
+      bodyElement.appendChild(sketch_canvas_elem);
+      bodyElement.appendChild(slide_elem);
+      bodyElement.appendChild(video_canvas_elem);
 
       // SET ALL THE SCREEN-FILLING ELEMENTS TO THE SIZE OF THE SCREEN.
 
-      slide.width = width();
-      sketch_canvas.width = width();
-      events_canvas.width = width();
+      slide_elem.width = width();
+      sketch_canvas_elem.width = width();
+      events_canvas_elem.width = width();
 
-      slide.height = height();
-      sketch_canvas.height = height();
-      events_canvas.height = height();
+      slide_elem.height = height();
+      sketch_canvas_elem.height = height();
+      events_canvas_elem.height = height();
 
-      background.style.backgroundColor = backgroundColor;
+      background_elem.style.backgroundColor = backgroundColor;
+
+      // Make elements globally accessible (matching original variable names)
+      slide = slide_elem;
+      sketch_canvas = sketch_canvas_elem;
+      events_canvas = events_canvas_elem;
+      background = background_elem;
+      video_canvas = video_canvas_elem;
+      if (scene_div_elem) {
+         scene_div = scene_div_elem;
+      }
 
       // INITIALIZE THE SKETCH CANVAS
 
@@ -795,7 +831,7 @@ console.log(harry.fred);
 
       fourStart();
 
-      if (window['scene_div'] !== undefined) {
+      if (scene_div_elem && window['scene_div'] !== undefined) {
          scene_div.width = width();
          scene_div.height = height();
          var sceneElement = document.getElementById('scene_div');
@@ -811,7 +847,6 @@ console.log(harry.fred);
 
 
       // GET VIDEO CANVAS
-      video_canvas = document.getElementById('video_canvas');
       video_canvas.width = width();
       video_canvas.height = height();
    }
@@ -3626,12 +3661,16 @@ console.log(lo + " " + hi);
    }
 
    function insertTemplate(template, slide) {
-      var parent = document.createElement('parent');
+      // Optimized: Use DOM methods instead of innerHTML for better performance
+      // Clear existing content first
+      while (slide.firstChild) {
+         slide.removeChild(slide.firstChild);
+      }
+      
       var table = document.createElement('table');
       var tablePaddingRow = document.createElement('tr');
       tablePaddingRow.className = 'padding';
 
-      parent.appendChild(table);
       table.appendChild(tablePaddingRow);
       table.setAttribute('width', width());
 
@@ -3650,7 +3689,7 @@ console.log(lo + " " + hi);
       else
          table.appendChild(row(template));
 
-      slide.innerHTML = parent.innerHTML;
+      slide.appendChild(table);
    }
 
    function resizePadding() {
@@ -3694,7 +3733,8 @@ console.log(lo + " " + hi);
       var font = document.createElement('font');
       font.setAttribute('color', 'white');
       font.setAttribute('size', '10');
-      font.innerHTML = text;
+      // Optimized: Use textContent instead of innerHTML for plain text
+      font.textContent = text;
       return font;
    }
 
